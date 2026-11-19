@@ -1,0 +1,1 @@
+caseInstance.setVariable('testVariable', 'testValue')

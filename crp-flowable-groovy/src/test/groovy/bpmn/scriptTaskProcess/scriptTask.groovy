@@ -1,0 +1,3 @@
+
+        execution.newVariable = execution.inputVariable
+      
