@@ -34,6 +34,20 @@ export const CONFIG = {
     SUBMIT_FORM: '/process-api/form/form-submit'
   },
 
+  // Host application API (configurable tabs + entity management pages).
+  // Provided by the sample application, not by Flowable.
+  APP_API: {
+    UI_TABS: '/acme-api/ui-tabs',
+    ENTITIES: '/acme-api/entities'
+  },
+
+  // Host application extensions. The host app serves a static manifest declaring
+  // additional top level tabs; each entry is { id, label, module } where module is a
+  // JS module (served by the host app) whose default export is the tab's React page.
+  EXTENSIONS: {
+    MANIFEST: '/entity-tabs.json'
+  },
+
   // UI Configuration
   UI: {
     SHOW_FINISHED_TASKS_DEFAULT: false,

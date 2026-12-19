@@ -6,27 +6,27 @@ export default defineConfig({
   server: {
     proxy: {
       '/form-api': {
-        target: 'http://localhost:8090',
+        target: 'http://localhost:8080',
         changeOrigin: true,
         credentials: 'include'
       },
       '/process-api': {
-        target: 'http://localhost:8090',
+        target: 'http://localhost:8080',
         changeOrigin: true,
         credentials: 'include'
       },
       '/login': {
-        target: 'http://localhost:8090',
+        target: 'http://localhost:8080',
         changeOrigin: true,
         credentials: 'include'
       },
       '/logout': {
-        target: 'http://localhost:8090',
+        target: 'http://localhost:8080',
         changeOrigin: true,
         credentials: 'include'
       },
       '/health': {
-        target: 'http://localhost:8090',
+        target: 'http://localhost:8080',
         changeOrigin: true
       }
     }

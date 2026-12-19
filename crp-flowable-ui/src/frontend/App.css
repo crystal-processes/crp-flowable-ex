@@ -780,6 +780,7 @@ header {
   display: flex;
   gap: 10px;
   margin-top: 20px;
+  justify-content: flex-end;
 }
 
 /* Info Card */
@@ -872,14 +873,14 @@ header {
   padding: 20px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   width: 100%;
 }
 
 .tab-content {
   animation: fadeIn 0.3s ease;
   width: 100%;
-  max-width: 1200px;
+  max-width: 100%;
 }
 
 @keyframes fadeIn {
@@ -889,6 +890,191 @@ header {
   to {
     opacity: 1;
   }
+}
+
+
+
+
+/* ============================================
+   MODAL DIALOG
+   ============================================ */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-dialog {
+  background: #1a1a1a;
+  border: 1px solid rgba(100, 108, 255, 0.4);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  width: 100%;
+  max-width: 720px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(100, 108, 255, 0.2);
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: #646cff;
+}
+
+.modal-close-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 1.1em;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.modal-close-btn:hover {
+  color: white;
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.modal-body .processes-list {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+/* ============================================
+   EXTENSION PAGES (host application tabs)
+   Styled like the sample form (form-field,
+   form-engine-actions, form-engine-btn-*).
+   ============================================ */
+
+.entity-page {
+  width: 100%;
+  max-width: 100%;
+  padding: 20px;
+  background: rgba(100, 108, 255, 0.05);
+  border: 1px solid rgba(100, 108, 255, 0.3);
+  border-radius: 12px;
+}
+
+.entity-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.entity-page-header h2 {
+  margin: 0;
+  color: #646cff;
+}
+
+.entity-error {
+  padding: 12px 16px;
+  margin-bottom: 15px;
+  background: rgba(220, 80, 80, 0.1);
+  border: 1px solid rgba(220, 80, 80, 0.4);
+  border-radius: 8px;
+  color: #ff6b6b;
+}
+
+.entity-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(26, 26, 26, 0.6);
+  border: 1px solid rgba(100, 108, 255, 0.3);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.entity-table th {
+  text-align: left;
+  padding: 12px 14px;
+  color: #646cff;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(100, 108, 255, 0.3);
+  background: rgba(100, 108, 255, 0.08);
+}
+
+.entity-table td {
+  padding: 10px 14px;
+  color: rgba(255, 255, 255, 0.9);
+  border-bottom: 1px solid rgba(100, 108, 255, 0.12);
+}
+
+.entity-table tr:last-child td {
+  border-bottom: none;
+}
+
+.entity-table tr:hover td {
+  background: rgba(100, 108, 255, 0.06);
+}
+
+.entity-edit-btn,
+.entity-delete-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.85em;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid rgba(100, 108, 255, 0.3);
+  background: rgba(100, 108, 255, 0.15);
+  color: #646cff;
+}
+
+.entity-edit-btn:hover,
+.entity-delete-btn:hover {
+  background: rgba(100, 108, 255, 0.25);
+  border-color: #646cff;
+}
+
+.entity-delete-btn {
+  color: #ff6b6b;
+  border-color: rgba(220, 80, 80, 0.4);
+  background: rgba(220, 80, 80, 0.1);
+}
+
+.entity-delete-btn:hover {
+  background: rgba(220, 80, 80, 0.2);
+  border-color: #ff6b6b;
+}
+
+.entity-form {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(100, 108, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.entity-form h3 {
+  margin: 0;
+  color: #646cff;
+}
+
+.entity-form-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 15px;
 }
 
 
@@ -1475,4 +1661,82 @@ header {
   margin: 0;
   color: rgba(255, 255, 255, 0.5);
   font-size: 0.95em;
+}
+
+/* Processes sub-tab bar (inside the Processes top level tab) */
+.subtabs-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+/* Generic entity management tab */
+.entity-tab-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.entity-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.entity-table th,
+.entity-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid rgba(100, 108, 255, 0.2);
+  color: #e0e0e0;
+  font-size: 14px;
+}
+
+.entity-table th {
+  color: #646cff;
+  font-weight: 600;
+}
+
+.entity-table th:last-child,
+.entity-table td.entity-actions {
+  width: 200px;
+  min-width: 200px;
+  max-width: 200px;
+  text-align: right;
+}
+
+.entity-actions {
+  white-space: nowrap;
+}
+
+.entity-actions button {
+  margin-left: 6px;
+  margin-right: 0;
+}
+
+.entity-form {
+  margin-top: 15px;
+}
+
+/* Processes top level tab panel spans the full content width so the
+   tasks / instances / status panels and their forms are not shrink-wrapped */
+.processes-panel {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Entity tab pagination bar */
+.entity-pagination {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.entity-page-size {
+  width: auto;
+  margin-left: auto;
 }

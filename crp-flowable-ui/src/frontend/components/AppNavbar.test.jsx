@@ -5,13 +5,8 @@ import AppNavbar from './AppNavbar'
 describe('AppNavbar', () => {
   const defaultProps = {
     user: { username: 'admin' },
-    activeTab: 'tasks',
+    activeTab: 'processes',
     setActiveTab: vi.fn(),
-    tasksCount: 5,
-    instancesCount: 3,
-    onTasksTabClick: vi.fn(),
-    onInstancesTabClick: vi.fn(),
-    onStatusTabClick: vi.fn(),
     onLogout: vi.fn()
   }
 
@@ -21,28 +16,42 @@ describe('AppNavbar', () => {
     expect(screen.getByLabelText('Logout')).toBeInTheDocument()
   })
 
-  it('displays task and instance counts', () => {
-    render(<AppNavbar {...defaultProps} />)
+  it('displays the built in Processes tab and host declared tabs', () => {
+    render(
+      <AppNavbar
+        {...defaultProps}
+        extraTabs={[
+          { id: 'accounts', label: 'Accounts', entity: 'accounts' },
+          { id: 'contracts', label: 'Contracts', entity: 'contracts' }
+        ]}
+      />
+    )
 
-    expect(screen.getByText(/Active Tasks/)).toBeInTheDocument()
-    expect(screen.getByText(/Process Instances/)).toBeInTheDocument()
+    expect(screen.getByText(/Processes/)).toBeInTheDocument()
+    expect(screen.getByText('Accounts')).toBeInTheDocument()
+    expect(screen.getByText('Contracts')).toBeInTheDocument()
   })
 
   it('highlights active tab', () => {
-    render(<AppNavbar {...defaultProps} activeTab="tasks" />)
+    render(<AppNavbar {...defaultProps} activeTab="processes" />)
 
-    const tasksButton = screen.getByText(/Active Tasks/).closest('button')
-    expect(tasksButton).toHaveClass('active')
+    const processesButton = screen.getByText(/Processes/).closest('button')
+    expect(processesButton).toHaveClass('active')
   })
 
   it('calls setActiveTab on tab click', () => {
     const setActiveTab = vi.fn()
-    render(<AppNavbar {...defaultProps} setActiveTab={setActiveTab} />)
+    render(
+      <AppNavbar
+        {...defaultProps}
+        setActiveTab={setActiveTab}
+        extraTabs={[{ id: 'accounts', label: 'Accounts', entity: 'accounts' }]}
+      />
+    )
 
-    const instancesButton = screen.getByText(/Process Instances/)
-    fireEvent.click(instancesButton)
+    fireEvent.click(screen.getByText('Accounts'))
 
-    expect(setActiveTab).toHaveBeenCalledWith('instances')
+    expect(setActiveTab).toHaveBeenCalledWith('accounts')
   })
 
   it('calls onLogout when logout button is clicked', () => {

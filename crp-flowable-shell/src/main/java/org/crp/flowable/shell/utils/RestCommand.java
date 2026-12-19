@@ -1,7 +1,7 @@
 package org.crp.flowable.shell.utils;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import org.apache.http.HttpHeaders;
 import org.apache.http.auth.AuthScope;

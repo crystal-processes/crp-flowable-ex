@@ -4,33 +4,25 @@ function AppNavbar({
   user,
   activeTab,
   setActiveTab,
-  tasksCount,
-  instancesCount,
-  onTasksTabClick,
-  onInstancesTabClick,
-  onStatusTabClick,
+  extraTabs = [],
   onLogout
 }) {
+  // Top level tabs: the built in "Processes" tab plus the extension tabs declared by
+  // the host application in its static extensions manifest.
   const tabButtons = useMemo(() => [
     {
-      id: 'tasks',
-      label: '📋 Active Tasks',
-      count: tasksCount,
-      onClick: onTasksTabClick
-    },
-    {
-      id: 'instances',
-      label: '🔄 Process Instances',
-      count: instancesCount,
-      onClick: onInstancesTabClick
-    },
-    {
-      id: 'status',
-      label: '📊 Status',
+      id: 'processes',
+      label: '⚙️ Processes',
       count: null,
-      onClick: onStatusTabClick
-    }
-  ], [tasksCount, instancesCount, onTasksTabClick, onInstancesTabClick, onStatusTabClick])
+      onClick: () => {}
+    },
+    ...extraTabs.map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      count: null,
+      onClick: () => {}
+    }))
+  ], [extraTabs])
 
   return (
     <nav className="navbar" role="navigation" aria-label="Main navigation">

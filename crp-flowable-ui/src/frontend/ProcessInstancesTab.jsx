@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from 'react'
 import { makeAuthenticatedRequest } from './utils/api'
+import StartProcessModal from './components/StartProcessModal'
 
-function ProcessInstancesTab({ loading, error, setError, processInstances, fetchProcessInstances }) {
+function ProcessInstancesTab({ loading, error, setError, processInstances, fetchProcessInstances, processes = [], setSuccessMessage, fetchTasks }) {
   const [selectedInstance, setSelectedInstance] = useState(null)
   const [diagramLoading, setDiagramLoading] = useState(false)
   const [diagramImage, setDiagramImage] = useState(null)
   const [diagramError, setDiagramError] = useState(null)
+  const [startModalOpen, setStartModalOpen] = useState(false)
 
 
   // Fetch process diagram when instance is selected
@@ -62,6 +64,27 @@ function ProcessInstancesTab({ loading, error, setError, processInstances, fetch
 
   return (
     <div className="tab-content">
+      <div className="entity-page-header">
+        <h2>Process Instances</h2>
+        <button
+          type="button"
+          className="form-engine-btn-submit"
+          onClick={() => setStartModalOpen(true)}
+        >
+          ➕ Start process instance
+        </button>
+      </div>
+
+      <StartProcessModal
+        open={startModalOpen}
+        processes={processes}
+        onClose={() => setStartModalOpen(false)}
+        setError={setError}
+        setSuccessMessage={setSuccessMessage}
+        fetchProcessInstances={fetchProcessInstances}
+        fetchTasks={fetchTasks}
+      />
+
       {loading && memoizedInstances.length === 0 ? (
         <p className="loading-message">⏳ Loading process instances from Flowable...</p>
       ) : memoizedInstances.length > 0 ? (

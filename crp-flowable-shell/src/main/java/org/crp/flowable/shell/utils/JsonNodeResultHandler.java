@@ -1,6 +1,6 @@
 package org.crp.flowable.shell.utils;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.jline.terminal.Terminal;
 import org.springframework.shell.result.TerminalAwareResultHandler;
 

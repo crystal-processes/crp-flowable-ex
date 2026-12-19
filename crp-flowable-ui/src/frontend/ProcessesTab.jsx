@@ -1,12 +1,22 @@
 import { useState, useCallback } from 'react'
 import { makeAuthenticatedRequest } from './utils/api'
+import { useDynamicComponent } from './hooks'
 import CONFIG from './config'
 
 function ProcessesTab({ processes, loading, error, setError, successMessage, setSuccessMessage, fetchProcessInstances, fetchTasks }) {
   const [selectedProcess, setSelectedProcess] = useState(null)
   const [showStartForm, setShowStartForm] = useState(false)
-  const [businessKey, setBusinessKey] = useState('')
   const [startingProcess, setStartingProcess] = useState(false)
+  const [startFormData, setStartFormData] = useState({})
+
+  // When the process definition declares a start form (flowable:formKey on the start
+  // event), the backend serves the form component at the start-form endpoint. The
+  // component is loaded dynamically, same as task forms. When there is no start form,
+  // component stays null and the start form is empty.
+  const startFormUrl = showStartForm && selectedProcess
+    ? `${CONFIG.ENDPOINTS.PROCESS_DEFINITIONS}/${selectedProcess.id}/start-form`
+    : null
+  const { component: StartFormComponent, loading: startFormLoading } = useDynamicComponent(startFormUrl)
 
   const startProcessInstance = useCallback(async (e) => {
     e.preventDefault()
@@ -21,9 +31,15 @@ function ProcessesTab({ processes, loading, error, setError, successMessage, set
     setSuccessMessage(null)
 
     try {
+      const variables = Object.entries(startFormData).map(([name, value]) => ({
+        name: name,
+        type: typeof value,
+        value: value
+      }))
+
       const requestBody = {
         processDefinitionKey: selectedProcess.key,
-        businessKey: businessKey || undefined
+        ...(variables.length > 0 ? { variables: variables } : {})
       }
 
       const response = await makeAuthenticatedRequest(CONFIG.ENDPOINTS.PROCESS_INSTANCES, {
@@ -40,7 +56,7 @@ function ProcessesTab({ processes, loading, error, setError, successMessage, set
         setSuccessMessage(`✅ Process "${selectedProcess.name}" started successfully! Instance ID: ${result.id}`)
 
         // Reset form
-        setBusinessKey('')
+        setStartFormData({})
         setSelectedProcess(null)
         setShowStartForm(false)
 
@@ -61,7 +77,7 @@ function ProcessesTab({ processes, loading, error, setError, successMessage, set
     } finally {
       setStartingProcess(false)
     }
-  }, [selectedProcess, businessKey, setError, setSuccessMessage, fetchProcessInstances, fetchTasks])
+  }, [selectedProcess, startFormData, setError, setSuccessMessage, fetchProcessInstances, fetchTasks])
 
   return (
     <div className="tab-content">
@@ -110,20 +126,19 @@ function ProcessesTab({ processes, loading, error, setError, successMessage, set
             <p className="selected-value">{selectedProcess.name} ({selectedProcess.key})</p>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="businessKey">
-              <strong>Business Key (Optional):</strong>
-            </label>
-            <input
-              type="text"
-              id="businessKey"
-              value={businessKey}
-              onChange={(e) => setBusinessKey(e.target.value)}
-              placeholder="Enter a unique business key (e.g., claim-123, order-456)"
-              className="form-input"
-            />
-            <small>Used to identify the process instance in your business context</small>
-          </div>
+          {startFormLoading && (
+            <p className="loading-message">⏳ Loading start form...</p>
+          )}
+
+          {StartFormComponent && (
+            <div className="form-group start-form-component">
+              <StartFormComponent
+                onDataChange={setStartFormData}
+                formData={startFormData}
+                processDefinitionId={selectedProcess.id}
+              />
+            </div>
+          )}
 
           <div className="form-actions">
             <button
@@ -138,7 +153,7 @@ function ProcessesTab({ processes, loading, error, setError, successMessage, set
               onClick={() => {
                 setShowStartForm(false)
                 setSelectedProcess(null)
-                setBusinessKey('')
+                setStartFormData({})
               }}
               className="btn-secondary"
               aria-label="Cancel process start"

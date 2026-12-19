@@ -1,9 +1,9 @@
 package org.crp.flowable.ai.outputConverter;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import org.crp.flowable.ai.AiException;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
@@ -29,7 +29,7 @@ public class JsonOutputConverter implements StructuredOutputConverter<JsonNode> 
             }
 
             return objectMapper.readValue(text, ObjectNode.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             LOG.error("Unable to parse answer from chatClient.", e);
             throw new AiException("Unable to parse chatClient response to json", e);
         }

@@ -10,8 +10,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.shell.ResultHandler;
 import org.springframework.shell.jline.PromptProvider;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 public class FlowableShellConfiguration {

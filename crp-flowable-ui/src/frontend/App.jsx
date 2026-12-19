@@ -11,6 +11,7 @@ import { useAuth } from './AuthContext'
 import { useFilter } from './context/FilterContext'
 import { useFetchFlowable } from './hooks/useFetchFlowable'
 import { useAutoRefresh } from './hooks/useAutoRefresh'
+import { useExtensionTabs } from './hooks/useExtensionTabs'
 import { makeAuthenticatedRequest } from './utils/api'
 import CONFIG from './config'
 
@@ -25,9 +26,16 @@ function App() {
     taskLimit
   } = useFilter()
 
-  // Get active tab from URL, fallback to 'tasks'
-  const initialTab = searchParams.get('tab') || 'tasks'
-  const initialStatusSubTab = searchParams.get('status') || 'processes'
+  // Top level tabs: the built in "processes" tab plus the extension tabs declared by
+  // the host application in the static extensions manifest. Legacy URLs
+  // (?tab=tasks|instances|status) map onto the processes tab with the matching sub tab.
+  const PROCESS_SUB_TABS = ['tasks', 'instances', 'status']
+  const initialTabParam = searchParams.get('tab') || 'processes'
+  const initialSubParam = searchParams.get('sub') || searchParams.get('status') || 'tasks'
+  const initialTab = PROCESS_SUB_TABS.includes(initialTabParam) ? 'processes' : initialTabParam
+  const initialProcessesSubTab = PROCESS_SUB_TABS.includes(initialTabParam)
+    ? initialTabParam
+    : (PROCESS_SUB_TABS.includes(initialSubParam) ? initialSubParam : 'tasks')
 
   // Separate loading states for different data sources
   const [tasksLoading, setTasksLoading] = useState(true)
@@ -44,20 +52,29 @@ function App() {
   const [autoRefresh, setAutoRefresh] = useState(CONFIG.REFRESH.AUTO_REFRESH_ENABLED)
   const [successMessage, setSuccessMessage] = useState(null)
   const [activeTab, setActiveTab] = useState(initialTab)
-  const [statusSubTab, setStatusSubTab] = useState(initialStatusSubTab)
+  const [processesSubTab, setProcessesSubTab] = useState(initialProcessesSubTab)
+  const [statusSubTab, setStatusSubTab] = useState('processes')
   const [error, setError] = useState(null)
+
+  // Load the host application extension tabs (static pages) once
+  const extensionTabs = useExtensionTabs(CONFIG.EXTENSIONS.MANIFEST)
 
   // Sync active tab with URL
   const handleTabChange = useCallback((newTab) => {
     setActiveTab(newTab)
-    setSearchParams({ tab: newTab, status: statusSubTab })
-  }, [setSearchParams, statusSubTab])
+    setSearchParams({ tab: newTab, sub: processesSubTab })
+  }, [setSearchParams, processesSubTab])
+
+  // Sync processes sub-tab with URL
+  const handleProcessesSubTabChange = useCallback((newSubTab) => {
+    setProcessesSubTab(newSubTab)
+    setSearchParams({ tab: 'processes', sub: newSubTab })
+  }, [setSearchParams])
 
   // Sync status sub-tab with URL
   const handleStatusSubTabChange = useCallback((newSubTab) => {
     setStatusSubTab(newSubTab)
-    setSearchParams({ tab: activeTab, status: newSubTab })
-  }, [setSearchParams, activeTab])
+  }, [])
 
   // Fetch tasks from Flowable REST API
   const fetchTasks = useCallback(async (finished = showFinishedTasks, filter = taskFilter, filterType = taskFilterType) => {
@@ -172,27 +189,30 @@ function App() {
     }
   }, [])
 
-  // Auto-load tasks on component mount
+  // Auto-load tasks, process instances and process definitions on component mount,
+  // so the process start dialog and the process definitions page have data immediately
   useEffect(() => {
     fetchTasks(showFinishedTasks, taskFilter, taskFilterType)
     fetchProcessInstances()
+    fetchProcesses()
   }, [])
 
-  // Auto-refresh based on active tab and settings
+  // Auto-refresh based on active processes sub-tab and settings
+  const onProcessesTab = activeTab === 'processes'
   useAutoRefresh(
-    autoRefresh && activeTab === 'tasks',
+    autoRefresh && onProcessesTab && processesSubTab === 'tasks',
     () => fetchTasks(showFinishedTasks, taskFilter, taskFilterType),
     CONFIG.REFRESH.INTERVAL
   )
 
   useAutoRefresh(
-    autoRefresh && activeTab === 'instances',
+    autoRefresh && onProcessesTab && processesSubTab === 'instances',
     fetchProcessInstances,
     CONFIG.REFRESH.INTERVAL
   )
 
   useAutoRefresh(
-    autoRefresh && activeTab === 'status',
+    autoRefresh && onProcessesTab && processesSubTab === 'status',
     () => {
       fetchTasks(showFinishedTasks, taskFilter, taskFilterType)
       fetchProcesses()
@@ -200,21 +220,23 @@ function App() {
     CONFIG.REFRESH.INTERVAL
   )
 
-  // Navigate to process instances tab
+  // Navigate to the process instances sub-tab of the processes tab
   const navigateToProcessInstance = useCallback((instanceId) => {
-    setActiveTab('instances')
+    setActiveTab('processes')
+    setProcessesSubTab('instances')
   }, [])
 
   // Overall loading state for backward compatibility
   const loading = useMemo(() => tasksLoading || instancesLoading, [tasksLoading, instancesLoading])
 
-  // Memoize navbar props to prevent unnecessary re-renders
-  const navbarProps = useMemo(() => ({
-    user,
-    activeTab,
-    tasksCount: tasks.length,
-    instancesCount: processInstances.length
-  }), [user, activeTab, tasks.length, processInstances.length])
+  // The host application extension tab matching the active top level tab (if any)
+  const activeExtensionTab = extensionTabs.find((t) => t.id === activeTab)
+
+  const processesSubTabs = [
+    { id: 'tasks', label: `📋 Active Tasks (${tasks.length})`, onClick: () => fetchTasks(showFinishedTasks, taskFilter, taskFilterType) },
+    { id: 'instances', label: `🔄 Process Instances (${processInstances.length})`, onClick: fetchProcessInstances },
+    { id: 'status', label: '📊 Status', onClick: fetchProcesses }
+  ]
 
   return (
     <div className="app-layout">
@@ -223,11 +245,7 @@ function App() {
           user={user}
           activeTab={activeTab}
           setActiveTab={handleTabChange}
-          tasksCount={tasks.length}
-          instancesCount={processInstances.length}
-          onTasksTabClick={() => fetchTasks(showFinishedTasks, taskFilter, taskFilterType)}
-          onInstancesTabClick={fetchProcessInstances}
-          onStatusTabClick={fetchProcesses}
+          extraTabs={extensionTabs}
           onLogout={() => {
             logout()
             navigate('/login')
@@ -242,46 +260,74 @@ function App() {
         />
 
         <div className="tabs-content">
-          {activeTab === 'tasks' && (
-            <TasksTab
-              tasks={tasks}
-              selectedTask={selectedTask}
-              setSelectedTask={setSelectedTask}
-              loading={tasksLoading}
-              fetchTasks={fetchTasks}
-              fetchProcessInstances={fetchProcessInstances}
-              onNavigateToInstance={navigateToProcessInstance}
-            />
+          {activeTab === 'processes' && (
+            <div className="tab-content processes-panel">
+              <div className="subtabs-bar" role="tablist" aria-label="Processes">
+                {processesSubTabs.map((subTab) => (
+                  <button
+                    key={subTab.id}
+                    role="tab"
+                    aria-selected={processesSubTab === subTab.id}
+                    className={`subtab-button ${processesSubTab === subTab.id ? 'active' : ''}`}
+                    onClick={() => {
+                      handleProcessesSubTabChange(subTab.id)
+                      subTab.onClick()
+                    }}
+                  >
+                    {subTab.label}
+                  </button>
+                ))}
+              </div>
+
+              {processesSubTab === 'tasks' && (
+                <TasksTab
+                  tasks={tasks}
+                  selectedTask={selectedTask}
+                  setSelectedTask={setSelectedTask}
+                  loading={tasksLoading}
+                  fetchTasks={fetchTasks}
+                  fetchProcessInstances={fetchProcessInstances}
+                  onNavigateToInstance={navigateToProcessInstance}
+                />
+              )}
+
+              {processesSubTab === 'instances' && (
+                <ProcessInstancesTab
+                  loading={instancesLoading}
+                  error={error}
+                  setError={setError}
+                  processInstances={processInstances}
+                  fetchProcessInstances={fetchProcessInstances}
+                  processes={processes}
+                  setSuccessMessage={setSuccessMessage}
+                  fetchTasks={fetchTasks}
+                />
+              )}
+
+              {processesSubTab === 'status' && (
+                <StatusTab
+                  tasks={tasks}
+                  processes={processes}
+                  tasksLoading={tasksLoading}
+                  processesLoading={processesLoading}
+                  autoRefresh={autoRefresh}
+                  setAutoRefresh={setAutoRefresh}
+                  fetchTasks={fetchTasks}
+                  fetchProcessInstances={fetchProcessInstances}
+                  fetchProcesses={fetchProcesses}
+                  error={error}
+                  setError={setError}
+                  successMessage={successMessage}
+                  setSuccessMessage={setSuccessMessage}
+                  statusSubTab={statusSubTab}
+                  setStatusSubTab={handleStatusSubTabChange}
+                />
+              )}
+            </div>
           )}
 
-          {activeTab === 'instances' && (
-            <ProcessInstancesTab
-              loading={instancesLoading}
-              error={error}
-              setError={setError}
-              processInstances={processInstances}
-              fetchProcessInstances={fetchProcessInstances}
-            />
-          )}
-
-          {activeTab === 'status' && (
-            <StatusTab
-              tasks={tasks}
-              processes={processes}
-              tasksLoading={tasksLoading}
-              processesLoading={processesLoading}
-              autoRefresh={autoRefresh}
-              setAutoRefresh={setAutoRefresh}
-              fetchTasks={fetchTasks}
-              fetchProcessInstances={fetchProcessInstances}
-              fetchProcesses={fetchProcesses}
-              error={error}
-              setError={setError}
-              successMessage={successMessage}
-              setSuccessMessage={setSuccessMessage}
-              statusSubTab={statusSubTab}
-              setStatusSubTab={handleStatusSubTabChange}
-            />
+          {activeTab !== 'processes' && activeExtensionTab && (
+            <activeExtensionTab.component />
           )}
         </div>
       </main>
